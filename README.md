@@ -95,7 +95,10 @@ make results      # evaluate the two course checkpoints in weights/ + McNemar, G
 make app          # http://localhost:8501
 ```
 
-Training wants a GPU (Colab is fine); on a laptop CPU it takes hours:
+Training wants a GPU; on a laptop CPU it takes hours.
+
+The seeds × recipes experiment in one click on a free Colab GPU (about an hour, resumable):
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/chenyj15/pneumonia-xray-screening/blob/main/notebooks/colab_experiment.ipynb)
 
 ```bash
 make experiment               # seeds 0 1 2 x (aug, noaug) -> docs/results/SEEDS.md; resumable
@@ -127,6 +130,7 @@ src/pxs/report.py      RESULTS.md, metrics.json, predictions.csv, figures
 src/pxs/sample.py      synthetic sample with a planted opacity
 src/pxs/cli.py         pxs sample | download | describe | train | experiment | evaluate | gradcam | profile
 app/app.py             Streamlit demo
+notebooks/             Colab runner for the seeds x recipes experiment
 weights/               the two course checkpoints (with and without augmentation), 28 MB each
 tests/                 pytest: metrics vs notebook output, data checks, Grad-CAM, CLI end to end
 docs/                  design notes, findings, archived course results
