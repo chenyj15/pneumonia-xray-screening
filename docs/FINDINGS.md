@@ -53,7 +53,7 @@ because McNemar's test asks whether **these two trained checkpoints** disagree m
 these 624 images. The question was whether the **recipe** with augmentation generalises better, and
 the main source of variation there is the training run itself, which section 2 shows is as large as
 the effect. Answering it takes several seeds per recipe and a comparison of the two distributions
-of test metrics (`make train SEED=1`, `make train-noaug SEED=1`, ... then evaluate each).
+of test metrics: `make experiment` does exactly that.
 
 What the final run does show: the no-aug model's extra errors are all false alarms (88 vs 73), and
 it reached 0.994 training accuracy by epoch 4, against 0.972 with augmentation. That is consistent
@@ -116,9 +116,10 @@ that actually contain more detail, are the two cheapest experiments to run next.
 
 ## 7. What would settle the open questions
 
-1. Five seeds per recipe (with and without augmentation), reported as mean ± standard deviation of
-   test metrics; compare recipes across seeds, not checkpoints across images.
-2. Re-evaluate the two released checkpoints with `make results`, which adds the validation-fitted
+1. `make experiment` on a GPU: at least three seeds per recipe (with and without augmentation),
+   reported as mean ± standard deviation of test metrics; recipes compared across seeds, not
+   checkpoints across images.
+2. Re-evaluate the two course checkpoints with `make results`, which adds the validation-fitted
    threshold, calibration, AUC intervals and the per-image predictions CSV.
 3. Grad-CAM summary over the full test set, and a lung-field mask to measure how much heat falls
    on the lungs versus the mediastinum.

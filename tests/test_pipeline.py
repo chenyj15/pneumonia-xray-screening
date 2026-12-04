@@ -59,3 +59,50 @@ def test_bad_file_exits_3(tmp_path, capsys):
 def test_device_override(monkeypatch):
     monkeypatch.setenv("PXS_DEVICE", "cpu")
     assert pick_device().type == "cpu"
+
+
+def test_experiment_runs_resumes_and_summarises(tiny_npz, tmp_path, monkeypatch):
+    from pxs import experiment as E
+
+    monkeypatch.setenv("PXS_DEVICE", "cpu")
+    out = tmp_path / "res"
+    args = ["--data", str(tiny_npz), "--seeds", "0", "1", "--epochs", "1", *FAST]
+    assert main(["experiment", *args, "--runs", str(tmp_path / "runs"), "--out", str(out)]) == 0
+    seeds = json.loads((out / "seeds.json").read_text())
+    assert [(r["recipe"], r["seed"]) for r in seeds["runs"]] == [
+        ("aug", 0),
+        ("aug", 1),
+        ("noaug", 0),
+        ("noaug", 1),
+    ]
+    assert seeds["summary"]["n_seeds"] == {"aug": 2, "noaug": 2}
+    assert "Welch p" in (out / "SEEDS.md").read_text()
+
+    def no_training(*a, **k):
+        raise AssertionError("finished runs must not be retrained")
+
+    monkeypatch.setattr(E, "train", no_training)
+    assert main(["experiment", *args, "--runs", str(tmp_path / "runs"), "--out", str(out)]) == 0
+
+
+def test_summary_statistics():
+    from pxs.experiment import summarize
+
+    rows = [
+        {
+            "recipe": r,
+            "seed": s,
+            "accuracy": a,
+            "sensitivity": 1,
+            "specificity": a,
+            "f1": a,
+            "auc": a,
+            "fp": 10,
+            "fn": 1,
+        }
+        for r, s, a in [("aug", 0, 0.90), ("aug", 1, 0.88), ("noaug", 0, 0.86), ("noaug", 1, 0.85)]
+    ]
+    m = summarize(rows)["metrics"]["accuracy"]
+    assert round(m["aug_mean"], 3) == 0.89 and round(m["noaug_mean"], 3) == 0.855
+    assert round(m["diff"], 3) == 0.035 and 0 < m["welch_p"] < 1
+    assert np.isnan(summarize(rows)["metrics"]["fp"]["welch_p"])  # no variance at all

@@ -29,7 +29,9 @@ def get_model(path: str):
 
 
 if not WEIGHTS.exists():
-    st.error(f"No checkpoint at `{WEIGHTS}`. Run `make weights`, or set PXS_WEIGHTS.")
+    st.error(
+        f"No checkpoint at `{WEIGHTS}`. Put the course checkpoints in weights/, or set PXS_WEIGHTS."
+    )
     st.stop()
 model, device = get_model(str(WEIGHTS))
 

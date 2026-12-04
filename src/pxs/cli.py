@@ -1,4 +1,4 @@
-"""Command line: pxs sample | download | describe | train | evaluate | gradcam | profile | plot-history."""
+"""Command line: pxs sample | download | describe | train | experiment | evaluate | gradcam | profile."""
 
 from __future__ import annotations
 
@@ -67,6 +67,31 @@ def cmd_train(args):
     out = Path(args.out)
     plot_history(out.with_suffix(".curves.png"), {out.stem: h})
     print(f"best val acc {h['best_val_acc']:.4f} at epoch {h['best_epoch']}; checkpoint {out}")
+
+
+def cmd_experiment(args):
+    from . import experiment as E
+    from .data import check_layout
+    from .model import pick_device
+    from .report import dump_json
+    from .train import TrainConfig
+
+    check_layout(args.data)
+    base = TrainConfig(
+        epochs=args.epochs,
+        batch_size=args.batch_size,
+        lr=args.lr,
+        img_size=args.img_size,
+        pretrained=not args.no_pretrained,
+        num_workers=args.workers,
+    )
+    rows = E.run(args.data, args.runs, args.seeds, base, pick_device())
+    summary = E.summarize(rows)
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "SEEDS.md").write_text(E.markdown(rows, summary))
+    dump_json(out / "seeds.json", {"runs": rows, "summary": summary})
+    print(E.markdown(rows, summary))
 
 
 def cmd_evaluate(args):
@@ -206,6 +231,8 @@ def cmd_profile(args):
     if torch.cuda.is_available():
         prof["cuda_latency_ms"] = latency_ms(model, "cuda", args.img_size, runs=100, warmup=20)
         prof["gpu"] = torch.cuda.get_device_name(0)
+    elif getattr(torch.backends, "mps", None) and torch.backends.mps.is_available():
+        prof["mps_latency_ms"] = latency_ms(model, "mps", args.img_size, runs=50, warmup=10)
     print(json.dumps(prof, indent=2))
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
@@ -256,6 +283,17 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-pretrained", action="store_true")
     p.add_argument("--workers", type=int, default=0)
     p.set_defaults(fn=cmd_train)
+
+    p = sub.add_parser("experiment", help="several seeds x (aug, noaug), resumable")
+    data_args(p, batch=32)
+    p.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
+    p.add_argument("--epochs", type=int, default=15)
+    p.add_argument("--lr", type=float, default=1e-4)
+    p.add_argument("--no-pretrained", action="store_true")
+    p.add_argument("--workers", type=int, default=0)
+    p.add_argument("--runs", default="runs/seeds", help="where checkpoints go")
+    p.add_argument("--out", default="docs/results", help="where SEEDS.md and seeds.json go")
+    p.set_defaults(fn=cmd_experiment)
 
     p = sub.add_parser(
         "evaluate", help="metrics, CIs, val-fitted threshold, optional paired comparison"

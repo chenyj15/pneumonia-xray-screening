@@ -1,6 +1,6 @@
 # Archived runs from the course notebooks
 
-These are the numbers the team's Colab notebooks printed in May 2026, copied here with their source.
+These are the numbers the course's Colab notebooks printed in May 2026, copied here with their source.
 All three runs used the same recipe (DenseNet-121, ImageNet weights, AdamW 1e-4, batch 32, 15
 epochs, best-validation checkpoint) and **no random seed**. Test set: 624 images, 234 normal and
 390 pneumonia.

@@ -29,6 +29,8 @@ def latency_ms(
     def sync():
         if device.type == "cuda":
             torch.cuda.synchronize()
+        elif device.type == "mps":
+            torch.mps.synchronize()
 
     for _ in range(warmup):
         model(x)

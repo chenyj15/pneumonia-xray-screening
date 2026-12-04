@@ -14,8 +14,9 @@ was trained on.
 - **Evaluation:** sensitivity, specificity, F1, PPV / NPV and AUC with Wilson and bootstrap 95%
   intervals; test metrics at a threshold fitted on validation; calibration error; every probability
   written to CSV.
-- **Ablation:** paired McNemar test between two checkpoints on the same images, reproducing the
-  notebook's statsmodels output exactly.
+- **Ablation:** paired McNemar test between two checkpoints on the same images (reproducing the
+  notebook's statsmodels output exactly), and a resumable seeds × recipes experiment that compares
+  augmentation against no augmentation across runs, which is the comparison that answers the question.
 - **Explainability:** hook-free Grad-CAM on `features.norm5` for the most confident TP / FN / FP /
   TN, and the share of heat on the image border over the whole test set.
 - **Demo:** Streamlit: upload or pick a test X-ray, get P(pneumonia) and the Grad-CAM overlay.
@@ -37,7 +38,7 @@ Write-up: **[docs/FINDINGS.md](docs/FINDINGS.md)**.
 | Compute | 6.96 M parameters, 27.8 MB FP32; 105 ms per image on a Colab CPU, 15 ms on a Colab GPU; 64 ms at 224 px and 11 ms at 64 px on a 4-core ARM CPU |
 
 All course numbers, with their source notebook: [docs/results/ARCHIVED_RUNS.md](docs/results/ARCHIVED_RUNS.md).
-`make results` re-evaluates the released checkpoints and writes `docs/results/RESULTS.md`,
+`make results` re-evaluates the course checkpoints in `weights/` and writes `docs/results/RESULTS.md`,
 `metrics.json`, `predictions.csv` and the figures.
 
 ## What the sample run proves
@@ -63,7 +64,7 @@ git clone https://github.com/chenyj15/pneumonia-xray-screening.git
 cd pneumonia-xray-screening
 python3.11 -m venv .venv && source .venv/bin/activate
 make install
-make test         # 31 tests, ~20 s
+make test         # 33 tests, ~20 s
 make run-sample   # train on the synthetic sample, evaluate, Grad-CAM; fails if the signal is missed
 ```
 
@@ -74,17 +75,16 @@ Results go to `out/sample/results/` (`RESULTS.md`, `metrics.json`, `predictions.
 ```bash
 make download     # PneumoniaMNIST 28 px, ~4 MB
 make describe     # split sizes and class balance
-make weights      # the two course checkpoints from the weights-v1 release
-make results      # evaluate both + McNemar, Grad-CAM, profile -> docs/results/
+make results      # evaluate the two course checkpoints in weights/ + McNemar, Grad-CAM, profile -> docs/results/
 make app          # http://localhost:8501
 ```
 
 Training wants a GPU (Colab is fine); on a laptop CPU it takes hours:
 
 ```bash
-make train SEED=1         # runs/aug_seed1.pth (+ .history.json, .curves.png)
-make train-noaug SEED=1   # runs/noaug_seed1.pth
-pxs evaluate --weights runs/aug_seed1.pth --compare runs/noaug_seed1.pth --out out/seed1
+make experiment               # seeds 0 1 2 x (aug, noaug) -> docs/results/SEEDS.md; resumable
+make experiment SEEDS="0 1 2 3 4"
+make train SEED=1             # one run: runs/aug_seed1.pth (+ .history.json, .curves.png)
 ```
 
 On Colab: `!pip install "pneumonia-xray-screening[data] @ git+https://github.com/chenyj15/pneumonia-xray-screening.git"`,
@@ -103,13 +103,15 @@ an educational demo, not a diagnostic device.
 src/pxs/data.py        npz loading, transforms (same as the notebooks), layout check, download
 src/pxs/model.py       DenseNet-121 with a 2-class head, checkpoint loading, device choice
 src/pxs/train.py       seeded training loop, best-validation checkpoint, JSON history
+src/pxs/experiment.py  seeds x recipes, resumable; mean / SD and Welch test across seeds
 src/pxs/metrics.py     clinical metrics, Wilson / bootstrap CIs, McNemar, threshold, calibration
 src/pxs/gradcam.py     hook-free Grad-CAM, overlay, case selection, border / side shares
 src/pxs/inference.py   batch probabilities; one-image predict + explain (used by the app)
 src/pxs/report.py      RESULTS.md, metrics.json, predictions.csv, figures
 src/pxs/sample.py      synthetic sample with a planted opacity
-src/pxs/cli.py         pxs sample | download | describe | train | evaluate | gradcam | profile
+src/pxs/cli.py         pxs sample | download | describe | train | experiment | evaluate | gradcam | profile
 app/app.py             Streamlit demo
+weights/               the two course checkpoints (with and without augmentation), 28 MB each
 tests/                 pytest: metrics vs notebook output, data checks, Grad-CAM, CLI end to end
 docs/                  design notes, findings, archived course results
 ```
@@ -129,23 +131,16 @@ docs/                  design notes, findings, archived course results
 - [x] Seeds; CIs; validation-fitted threshold; calibration; per-image predictions
 - [x] Grad-CAM checked on a planted signal; case grid and border share on real data
 - [x] Demo app that reduces uploads to the training resolution
-- [ ] Re-evaluate the released checkpoints (`make results`) and commit `docs/results/`
-- [ ] Five seeds per recipe, with and without augmentation; compare recipes, not checkpoints
+- [ ] Re-evaluate the course checkpoints (`make results`) and commit `docs/results/`
+- [x] Seeds × recipes experiment (`make experiment`), resumable
+- [ ] Run it: at least three seeds per recipe on a GPU, and commit `docs/results/SEEDS.md`
 - [ ] Lung-field mask to measure Grad-CAM heat on lungs vs mediastinum
 - [ ] Train at 64 px and on the 224 px MedMNIST+ images; accuracy against latency
 
-## Team
+## Background
 
-Final project for Machine Learning II at the University of Chicago (spring 2026), by a team of
-three:
-
-- **Member A, model and optimisation:** DenseNet-121 fine-tuning, the training loop, checkpoints.
-- **Member B, data and evaluation:** the MedMNIST data pipeline, clinical metrics, the
-  augmentation ablation and its significance test.
-- **Member C (me), explainability and documentation:** Grad-CAM, compute profiling, the Streamlit
-  demo, the proposal, report and slides.
-
-This repository restructures the team's notebooks. The re-analysis in
+Final project for Machine Learning II at the University of Chicago (spring 2026), first written
+as Colab notebooks. This repository restructures them into a package; the re-analysis in
 [docs/FINDINGS.md](docs/FINDINGS.md), the tests, the synthetic sample and the changes listed in
 [docs/DESIGN.md](docs/DESIGN.md) were added afterwards.
 

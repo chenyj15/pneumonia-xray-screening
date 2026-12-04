@@ -15,7 +15,7 @@ of the repository is that every number about the course model can be regenerated
 | no checks on the data file | `check_layout`: keys, dtype, lengths, labels in {0, 1}; exit code 3 | a wrong file should stop the run, not train on garbage |
 | `targets.squeeze()` | labels returned as ints | squeezing a batch of one gives a 0-d tensor |
 | metrics at 0.5 only | + Wilson / bootstrap CIs, a validation-fitted threshold, calibration, per-image CSV | the 0.5 operating point is where the false alarms come from |
-| McNemar read as "augmentation does / does not help" | same test, labelled as a checkpoint comparison | it cannot answer the recipe question (FINDINGS §3) |
+| McNemar read as "augmentation does / does not help" | same test, labelled as a checkpoint comparison; `pxs experiment` for the recipe question | one pair of checkpoints cannot answer it (FINDINGS §3) |
 | Grad-CAM on the first two pneumonia images | most confident TP / FN / FP / TN, plus a border-share number over the whole test set | anecdotes are easy to over-read |
 | `pytorch-grad-cam` | ~20-line hook-free implementation | see below |
 | app resizes uploads straight to 224 px | uploads reduced to 28 × 28 first | the model has only seen 28 px images |
@@ -64,5 +64,13 @@ answer; it says nothing about real X-rays.
 
 ## Weights
 
-The two archived checkpoints (28 MB each) are attached to the `weights-v1` GitHub release rather
-than committed. `make weights` downloads them to `weights/`.
+The two course checkpoints (28 MB each, under GitHub's 50 MB warning size) are committed in
+`weights/`, so `make results` works straight after a clone. New runs go to `runs/`, which is
+ignored.
+
+## Seeds × recipes
+
+`pxs experiment` trains every (recipe, seed) pair, skipping pairs whose checkpoint and history
+already exist, evaluates each checkpoint on test and writes `SEEDS.md` / `seeds.json`: per-run
+metrics, mean ± SD per recipe, and aug − no aug with a Welch t-test across seeds. That is the
+comparison the augmentation question needs; McNemar on one pair of checkpoints is not.

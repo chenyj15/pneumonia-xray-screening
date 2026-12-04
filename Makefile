@@ -5,11 +5,11 @@ SAMPLE ?= data/sample/pneumoniamnist.npz
 WEIGHTS ?= weights/best_densenet.pth
 NOAUG ?= weights/best_densenet_noaug.pth
 SEED ?= 0
-RELEASE ?= https://github.com/chenyj15/pneumonia-xray-screening/releases/download/weights-v1
+SEEDS ?= 0 1 2
 # The sample trains from scratch at 64 px so it runs on a CPU in about two minutes.
 SAMPLE_FLAGS := --img-size 64
 
-.PHONY: help install lint test sample run-sample download describe weights train train-noaug \
+.PHONY: help install lint test sample run-sample download describe train train-noaug experiment \
         evaluate gradcam profile results app clean
 
 help: ## list targets
@@ -43,18 +43,16 @@ download: ## PneumoniaMNIST, 28 px (about 4 MB), to data/raw
 describe: ## split sizes and class balance
 	pxs describe --data $(DATA)
 
-weights: ## the two archived checkpoints from the GitHub release, to weights/
-	mkdir -p weights
-	curl -fL -o $(WEIGHTS) $(RELEASE)/best_densenet.pth
-	curl -fL -o $(NOAUG) $(RELEASE)/best_densenet_noaug.pth
-
 train: ## train with augmentation (GPU recommended): make train SEED=1
 	pxs train --data $(DATA) --out runs/aug_seed$(SEED).pth --seed $(SEED)
 
 train-noaug: ## same without flip / rotation
 	pxs train --data $(DATA) --out runs/noaug_seed$(SEED).pth --seed $(SEED) --no-augment
 
-evaluate: ## metrics, CIs, val-fitted threshold and McNemar for the two checkpoints -> docs/results
+experiment: ## SEEDS x (aug, noaug), resumable; GPU recommended -> docs/results/SEEDS.md
+	pxs experiment --data $(DATA) --seeds $(SEEDS) --runs runs/seeds --out docs/results --workers 2
+
+evaluate: ## metrics, CIs, val-fitted threshold and McNemar for the two course checkpoints -> docs/results
 	pxs evaluate --data $(DATA) --weights $(WEIGHTS) --compare $(NOAUG) --out docs/results
 
 gradcam: ## Grad-CAM cases + per-image summary -> docs/results/figures
