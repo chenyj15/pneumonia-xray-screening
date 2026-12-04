@@ -93,6 +93,25 @@ def results_markdown(results: dict, comparison: dict | None, header: str) -> str
             f"| {n} (val sensitivity ≥ {t['target_sensitivity']}) | {t['threshold']:.4f} | "
             f"{_f(m['sensitivity'])} | {_f(m['specificity'])} | {m['fn']} | {m['fp']} |"
         )
+    contrast = {n: results[n]["contrast"] for n in names if "contrast" in results[n]}
+    if contrast:
+        lines.append("\n## Contrast check (pixel SD of the 28 px source image)\n")
+        lines.append(
+            "| | AUC of contrast alone | Spearman, contrast vs p (normals) | "
+            "false alarms by normal-contrast quartile, flattest → sharpest |"
+        )
+        lines.append("|---|---|---|---|")
+        for n, c in contrast.items():
+            rates = " / ".join(f"{r:.2f}" for r in c["false_alarm_rate_by_quartile"])
+            lines.append(
+                f"| {n} | {c['auc_contrast_only']:.3f} | "
+                f"{c['spearman_contrast_vs_prob_normals']:+.3f} | {rates} |"
+            )
+        md = next(iter(contrast.values()))["median_sd"]
+        lines.append(
+            f"\nMedian pixel SD: normal {md['normal']:.1f}, pneumonia {md['pneumonia']:.1f}. "
+            "Lower contrast is predictive by itself; flat normal films are where false alarms pile up.\n"
+        )
     if comparison:
         c = comparison
         lines.append(f"\n## Paired comparison: {names[0]} vs {names[1]} (test, threshold 0.5)\n")

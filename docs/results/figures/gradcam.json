@@ -1,0 +1,120 @@
+{
+  "cases": [
+    {
+      "kind": "TP",
+      "index": 227,
+      "label": 1,
+      "prob": 0.9999966621398926,
+      "border_share": 0.22262942790985107,
+      "center_share": 0.43887194991111755
+    },
+    {
+      "kind": "TP",
+      "index": 207,
+      "label": 1,
+      "prob": 0.9999947547912598,
+      "border_share": 0.21483004093170166,
+      "center_share": 0.42380937933921814
+    },
+    {
+      "kind": "TP",
+      "index": 348,
+      "label": 1,
+      "prob": 0.9999924898147583,
+      "border_share": 0.24490785598754883,
+      "center_share": 0.43389272689819336
+    },
+    {
+      "kind": "FN",
+      "index": 571,
+      "label": 1,
+      "prob": 0.24631117284297943,
+      "border_share": 0.14816486835479736,
+      "center_share": 0.4303779900074005
+    },
+    {
+      "kind": "FP",
+      "index": 103,
+      "label": 0,
+      "prob": 0.9999527931213379,
+      "border_share": 0.19019460678100586,
+      "center_share": 0.49316760897636414
+    },
+    {
+      "kind": "FP",
+      "index": 510,
+      "label": 0,
+      "prob": 0.9998776912689209,
+      "border_share": 0.21787947416305542,
+      "center_share": 0.47840455174446106
+    },
+    {
+      "kind": "FP",
+      "index": 67,
+      "label": 0,
+      "prob": 0.9995760321617126,
+      "border_share": 0.16903698444366455,
+      "center_share": 0.5497369766235352
+    },
+    {
+      "kind": "TN",
+      "index": 375,
+      "label": 0,
+      "prob": 5.2993023018643726e-06,
+      "border_share": NaN,
+      "center_share": NaN
+    },
+    {
+      "kind": "TN",
+      "index": 89,
+      "label": 0,
+      "prob": 9.187896466755774e-06,
+      "border_share": NaN,
+      "center_share": NaN
+    },
+    {
+      "kind": "TN",
+      "index": 3,
+      "label": 0,
+      "prob": 9.811017662286758e-06,
+      "border_share": NaN,
+      "center_share": NaN
+    }
+  ],
+  "all_test": {
+    "n": 624,
+    "empty_maps": 63,
+    "border_share_mean": 0.20059186443288057,
+    "center_share_mean": 0.49166473902433233,
+    "no_preference": {
+      "border_share": 0.36,
+      "center_share": 0.3333333333333333
+    },
+    "by_outcome": {
+      "TP": {
+        "n": 389,
+        "empty_maps": 0,
+        "border_share_mean": 0.19754315449216986,
+        "center_share_mean": 0.4751116510260381
+      },
+      "FN": {
+        "n": 1,
+        "empty_maps": 0,
+        "border_share_mean": 0.1481648087501526,
+        "center_share_mean": 0.4303780496120453
+      },
+      "FP": {
+        "n": 73,
+        "empty_maps": 0,
+        "border_share_mean": 0.1527656569872817,
+        "center_share_mean": 0.5422642920931725
+      },
+      "TN": {
+        "n": 161,
+        "empty_maps": 63,
+        "border_share_mean": 0.2488539906180635,
+        "center_share_mean": 0.5203042343990611
+      }
+    }
+  }
+}

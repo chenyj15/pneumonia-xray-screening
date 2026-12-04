@@ -64,13 +64,24 @@ def side_share(cam: np.ndarray) -> float:
 def border_share(cam: np.ndarray, margin: float = 0.1) -> float:
     """Share of the heat in the outer `margin` frame (corners, edges, burned-in text live here).
 
-    The frame is 36% of the area at margin 0.1, so values well above 0.36 mean the map prefers the border.
+    The frame is 36% of the area at margin 0.1, so values well above 0.36 mean the map prefers the
+    border. NaN for an empty map (no positive evidence at all).
     """
     h, w = cam.shape[-2:]
     mh, mw = int(round(h * margin)), int(round(w * margin))
     inner = cam[..., mh : h - mh, mw : w - mw].sum()
     total = cam.sum()
-    return float(1 - inner / total) if total > 0 else 0.0
+    return float(1 - inner / total) if total > 0 else float("nan")
+
+
+def center_share(cam: np.ndarray) -> float:
+    """Share of the heat in the central vertical third, where the heart and mediastinum sit.
+
+    1/3 means no preference. NaN for an empty map.
+    """
+    w = cam.shape[-1]
+    total = cam.sum()
+    return float(cam[..., w // 3 : w - w // 3].sum() / total) if total > 0 else float("nan")
 
 
 def select_cases(y_true, prob, threshold: float = 0.5, k: int = 3) -> dict[str, list[int]]:

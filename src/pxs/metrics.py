@@ -121,3 +121,28 @@ def expected_calibration_error(y_true, prob, n_bins: int = 10) -> float:
         if m.any():
             ece += m.mean() * abs(y_true[m].mean() - prob[m].mean())
     return float(ece)
+
+
+def contrast_check(images, y_true, prob, threshold: float = 0.5) -> dict:
+    """How much of the signal is plain image contrast? Uses the pixel SD of each source image.
+
+    Reports the AUC of "lower contrast = pneumonia" on its own, the rank correlation between
+    contrast and P(pneumonia) among normal images, and the false-alarm rate per contrast quartile
+    of the normal images (quartile 1 = flattest films).
+    """
+    y_true, prob = np.asarray(y_true), np.asarray(prob, dtype=float)
+    sd = np.asarray(images, dtype=float).reshape(len(y_true), -1).std(1)
+    normal = y_true == 0
+    edges = np.quantile(sd[normal], [0.25, 0.5, 0.75])
+    quartile = np.digitize(sd[normal], edges)
+    flagged = prob[normal] >= threshold
+    return {
+        "auc_contrast_only": float(roc_auc_score(y_true, -sd)),
+        "spearman_contrast_vs_prob_normals": float(stats.spearmanr(sd[normal], prob[normal])[0]),
+        "median_sd": {
+            "normal": float(np.median(sd[normal])),
+            "pneumonia": float(np.median(sd[~normal])),
+        },
+        "normal_sd_quartile_edges": [float(e) for e in edges],
+        "false_alarm_rate_by_quartile": [float(flagged[quartile == q].mean()) for q in range(4)],
+    }

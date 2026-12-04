@@ -9,7 +9,7 @@ epochs, best-validation checkpoint) and **no random seed**. Test set: 624 images
 |---|---|
 | **slides** | numbers in the final presentation, the summary table in the explainability notebook, and the analysis cell of the final notebook; the notebook outputs of this run were not saved |
 | **part 2** | printed outputs of `Part2_Data_Processing.ipynb` (augmented model only) |
-| **final** | printed outputs of `ML2_Final.ipynb`, the last notebook; counts read from its confusion-matrix figure |
+| **final** | printed outputs of `ML2_Final.ipynb`, the last notebook; counts read from its confusion-matrix figure. The committed checkpoints in `weights/` are this run: re-evaluating them reproduces every number ([RESULTS.md](RESULTS.md)) |
 
 ## Augmented model (flip + ±10° rotation), test set, threshold 0.5
 

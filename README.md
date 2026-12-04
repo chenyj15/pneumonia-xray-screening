@@ -18,28 +18,44 @@ was trained on.
   notebook's statsmodels output exactly), and a resumable seeds × recipes experiment that compares
   augmentation against no augmentation across runs, which is the comparison that answers the question.
 - **Explainability:** hook-free Grad-CAM on `features.norm5` for the most confident TP / FN / FP /
-  TN, and the share of heat on the image border over the whole test set.
+  TN, plus where the heat falls (centre vs border) over the whole test set; a contrast check that
+  asks how much of the signal is plain image contrast.
 - **Demo:** Streamlit: upload or pick a test X-ray, get P(pneumonia) and the Grad-CAM overlay.
 
 Design and what changed from the notebooks: **[docs/DESIGN.md](docs/DESIGN.md)**.
 Write-up: **[docs/FINDINGS.md](docs/FINDINGS.md)**.
 
-## Results from the course runs
+## Results
+
+The two committed checkpoints, re-evaluated with `make results`
+([docs/results/RESULTS.md](docs/results/RESULTS.md)). They reproduce the final course notebook's
+printed numbers to every digit.
 
 | | |
 |---|---|
-| Data | 4,708 train / 524 validation / 624 test (234 normal, 390 pneumonia) |
-| Test, threshold 0.5 (final run) | sensitivity **0.997** (389 / 390), specificity **0.688** (161 / 234), accuracy 0.881 (95% CI 0.854–0.904), F1 0.913, AUC 0.976 |
-| Errors | 1 missed pneumonia, **73 false alarms**: the ranking is good (AUC 0.976), the 0.5 operating point is not |
-| Run-to-run spread | three unseeded runs of the same notebook: test accuracy 0.881 / 0.886 / 0.901, false alarms 73 / 69 / 58. The slides reported the best one |
-| Augmentation ablation | the slides' run gave McNemar p = 1.00 ("no effect"); the final run gives p = 0.014 ("helps"). Neither settles it: the test compares two checkpoints, and run-to-run spread is as large as the effect |
-| Validation vs test | validation accuracy 0.96–0.98 in every run, test 0.88–0.90: validation is drawn from the training distribution, test is not |
-| Grad-CAM | in the archived examples the heat peaks over the heart and mediastinum, not the outer lung fields; a 7 × 7 map over a 28 px image cannot tell an opacity from the heart border |
-| Compute | 6.96 M parameters, 27.8 MB FP32; 105 ms per image on a Colab CPU, 15 ms on a Colab GPU; 64 ms at 224 px and 11 ms at 64 px on a 4-core ARM CPU |
+| Data | 4,708 train (25.8% normal) / 524 validation / 624 test (234 normal, 390 pneumonia) |
+| Test, threshold 0.5 | sensitivity **0.997** (389 / 390), specificity **0.688** (161 / 234), accuracy 0.881 (95% CI 0.854–0.904), AUC 0.976 (0.964–0.987) |
+| Errors | 1 missed pneumonia, **73 false alarms**. The ranking is good, the operating point and the probabilities are not (calibration error 0.106) |
+| Threshold fitted on validation | 0.604: test sensitivity 0.995, specificity 0.727, 9 fewer false alarms for 1 more miss |
+| Contrast check | the pixel SD of the image alone, no model, gives AUC 0.826; normal films in the flattest quarter are flagged 2.7× as often as the sharpest (46% vs 17%) |
+| Grad-CAM over the test set (561 non-empty maps) | heat avoids the border (0.20 vs 0.36 for a flat map) and concentrates in the central third over the heart and mediastinum (0.49 vs 0.33); false alarms are the most central (0.54) |
+| Run-to-run spread (course runs) | three unseeded runs of the same notebook: test accuracy 0.881 / 0.886 / 0.901, false alarms 73 / 69 / 58. The slides reported the best one |
+| Augmentation ablation | the slides' run gave McNemar p = 1.00 ("no effect"), the final run p = 0.014 ("helps"). Neither settles it: the test compares two checkpoints, and the run-to-run spread is as large as the effect. `make experiment` compares the recipes across seeds |
+| Validation vs test | validation accuracy 0.96–0.98 in every run, test 0.88–0.90: validation comes from the training distribution, test does not |
+| Compute | 6.96 M parameters, 27.8 MB FP32; per 224 px image 105 ms on a Colab CPU, 15 ms on a Colab GPU, 62 ms on a 4-core ARM CPU (11 ms at 64 px) |
 
-All course numbers, with their source notebook: [docs/results/ARCHIVED_RUNS.md](docs/results/ARCHIVED_RUNS.md).
-`make results` re-evaluates the course checkpoints in `weights/` and writes `docs/results/RESULTS.md`,
-`metrics.json`, `predictions.csv` and the figures.
+<p align="center">
+  <img src="docs/results/figures/roc.png" width="330" alt="ROC curves of both checkpoints">
+  <img src="docs/results/figures/confusion_aug.png" width="290" alt="Confusion matrix, augmented model">
+</p>
+
+Grad-CAM for the most confident true positives, misses, false alarms and true negatives
+(full-size: [gradcam_cases.png](docs/results/figures/gradcam_cases.png)):
+
+<p align="center"><img src="docs/results/figures/gradcam_cases.png" width="420" alt="Grad-CAM cases"></p>
+
+Write-up: [docs/FINDINGS.md](docs/FINDINGS.md). Course numbers, with their source notebook:
+[docs/results/ARCHIVED_RUNS.md](docs/results/ARCHIVED_RUNS.md).
 
 ## What the sample run proves
 
@@ -64,7 +80,7 @@ git clone https://github.com/chenyj15/pneumonia-xray-screening.git
 cd pneumonia-xray-screening
 python3.11 -m venv .venv && source .venv/bin/activate
 make install
-make test         # 33 tests, ~20 s
+make test         # 34 tests, under a minute
 make run-sample   # train on the synthetic sample, evaluate, Grad-CAM; fails if the signal is missed
 ```
 
@@ -131,9 +147,10 @@ docs/                  design notes, findings, archived course results
 - [x] Seeds; CIs; validation-fitted threshold; calibration; per-image predictions
 - [x] Grad-CAM checked on a planted signal; case grid and border share on real data
 - [x] Demo app that reduces uploads to the training resolution
-- [ ] Re-evaluate the course checkpoints (`make results`) and commit `docs/results/`
+- [x] Re-evaluate the course checkpoints (`make results`); contrast check; Grad-CAM over the full test set
 - [x] Seeds × recipes experiment (`make experiment`), resumable
 - [ ] Run it: at least three seeds per recipe on a GPU, and commit `docs/results/SEEDS.md`
+- [ ] Contrast-normalised inputs: does specificity improve?
 - [ ] Lung-field mask to measure Grad-CAM heat on lungs vs mediastinum
 - [ ] Train at 64 px and on the 224 px MedMNIST+ images; accuracy against latency
 

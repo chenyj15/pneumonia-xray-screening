@@ -58,6 +58,10 @@ def test_shares():
     frame = np.ones((10, 10))
     frame[1:9, 1:9] = 0
     assert G.border_share(frame) == 1.0
+    assert np.isnan(G.border_share(np.zeros((10, 10))))
+    middle = np.zeros((9, 9))
+    middle[:, 3:6] = 1
+    assert G.center_share(middle) == 1.0 and abs(G.center_share(np.ones((9, 9))) - 1 / 3) < 1e-9
 
 
 def test_select_cases_picks_most_confident():

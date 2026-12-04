@@ -26,7 +26,7 @@ KEYS = ("accuracy", "sensitivity", "specificity", "f1", "auc", "fp", "fn")
 
 def run(npz_path, run_dir, seeds, base: TrainConfig, device, log=print) -> list[dict]:
     run_dir = Path(run_dir)
-    test = DataLoader(NpzSplit(npz_path, "test", build_transforms(base.img_size)), batch_size=64)
+    test = DataLoader(NpzSplit(npz_path, "test", build_transforms(base.img_size)), batch_size=8)
     rows = []
     for recipe, augment in RECIPES.items():
         for seed in seeds:

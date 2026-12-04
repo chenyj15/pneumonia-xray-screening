@@ -1,0 +1,8 @@
+{
+  "parameters": 6955906,
+  "parameters_m": 6.955906,
+  "fp32_mb": 27.823624,
+  "checkpoint_mb": 28.433023,
+  "machine": "Linux aarch64, 4 threads, torch 2.4.1",
+  "cpu_latency_ms": 61.94118196666144
+}

@@ -16,7 +16,7 @@ of the repository is that every number about the course model can be regenerated
 | `targets.squeeze()` | labels returned as ints | squeezing a batch of one gives a 0-d tensor |
 | metrics at 0.5 only | + Wilson / bootstrap CIs, a validation-fitted threshold, calibration, per-image CSV | the 0.5 operating point is where the false alarms come from |
 | McNemar read as "augmentation does / does not help" | same test, labelled as a checkpoint comparison; `pxs experiment` for the recipe question | one pair of checkpoints cannot answer it (FINDINGS §3) |
-| Grad-CAM on the first two pneumonia images | most confident TP / FN / FP / TN, plus a border-share number over the whole test set | anecdotes are easy to over-read |
+| Grad-CAM on the first two pneumonia images | most confident TP / FN / FP / TN, plus centre and border shares over the whole test set | anecdotes are easy to over-read |
 | `pytorch-grad-cam` | ~20-line hook-free implementation | see below |
 | app resizes uploads straight to 224 px | uploads reduced to 28 × 28 first | the model has only seen 28 px images |
 | explainability notebook ran without a checkpoint | all commands load a checkpoint explicitly and fail if it is missing | its metrics and maps came from a random head |

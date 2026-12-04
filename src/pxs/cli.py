@@ -115,6 +115,10 @@ def cmd_evaluate(args):
         results[name] = R.evaluate_model(
             y_val, probs["val"][name], y_test, probs["test"][name], args.target_sensitivity
         )
+        with np.load(args.data) as z:
+            results[name]["contrast"] = M.contrast_check(
+                z["test_images"], y_test, probs["test"][name]
+            )
         m = results[name]["test_at_0.5"]
         print(
             f"{name}: acc {m['accuracy']:.4f} sens {m['sensitivity']:.4f} spec {m['specificity']:.4f} auc {m['auc']:.4f}"
@@ -180,6 +184,7 @@ def cmd_gradcam(args):
                     "label": int(y[i]),
                     "prob": float(p[i]),
                     "border_share": G.border_share(cam[0]),
+                    "center_share": G.center_share(cam[0]),
                 }
             )
 
@@ -187,10 +192,28 @@ def cmd_gradcam(args):
     if not args.cases_only:  # one map per test image, for numbers rather than anecdotes
         cams = np.concatenate([G.gradcam(model, x.to(device))[0] for x, _ in loader])
         border = np.array([G.border_share(c) for c in cams])
+        center = np.array([G.center_share(c) for c in cams])
+        pred = p >= 0.5
+        kinds = {
+            "TP": (y == 1) & pred,
+            "FN": (y == 1) & ~pred,
+            "FP": (y == 0) & pred,
+            "TN": (y == 0) & ~pred,
+        }
+
+        def stats_for(mask):
+            ok = mask & ~np.isnan(border)
+            return {
+                "n": int(mask.sum()),
+                "empty_maps": int((mask & np.isnan(border)).sum()),
+                "border_share_mean": float(border[ok].mean()) if ok.any() else None,
+                "center_share_mean": float(center[ok].mean()) if ok.any() else None,
+            }
+
         summary["all_test"] = {
-            "n": len(cams),
-            "border_share_mean": float(border.mean()),
-            "border_share_frame_area": 0.36,
+            **stats_for(np.ones(len(cams), bool)),
+            "no_preference": {"border_share": 0.36, "center_share": 1 / 3},
+            "by_outcome": {k: stats_for(m) for k, m in kinds.items()},
         }
         with np.load(args.data) as z:
             side = z["test_lesion_side"] if "test_lesion_side" in z else None
@@ -253,7 +276,7 @@ def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="pxs", description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    def data_args(p, batch=64):
+    def data_args(p, batch=8):  # small batches: DenseNet at 224 px gets slow on CPUs with big ones
         p.add_argument("--data", default="data/raw/pneumoniamnist.npz")
         p.add_argument("--img-size", type=int, default=224)
         p.add_argument("--batch-size", type=int, default=batch)

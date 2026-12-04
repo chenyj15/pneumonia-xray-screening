@@ -91,3 +91,18 @@ def test_ece():
     y = (rng.random(20000) < p).astype(int)
     assert M.expected_calibration_error(y, p) < 0.02
     assert M.expected_calibration_error(y, np.clip(p + 0.3, 0, 1)) > 0.2
+
+
+def test_contrast_check():
+    rng = np.random.default_rng(3)
+    y = np.r_[np.zeros(40, int), np.ones(40, int)]
+    spread = np.where(y == 1, 10, 40)[:, None, None]  # pneumonia images are flatter
+    images = np.clip(128 + rng.normal(0, 1, (80, 8, 8)) * spread, 0, 255)
+    sd = images.reshape(80, -1).std(1)
+    p = np.where(y == 1, 0.9, np.where(sd < np.median(sd[y == 0]), 0.8, 0.1))
+    c = M.contrast_check(images, y, p)
+    assert c["auc_contrast_only"] > 0.99
+    assert c["spearman_contrast_vs_prob_normals"] < -0.5
+    assert (
+        c["false_alarm_rate_by_quartile"][0] == 1.0 and c["false_alarm_rate_by_quartile"][3] == 0.0
+    )
