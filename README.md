@@ -27,9 +27,10 @@ Write-up: **[docs/FINDINGS.md](docs/FINDINGS.md)**.
 
 ## Results
 
-The two committed checkpoints, re-evaluated with `make results`
-([docs/results/RESULTS.md](docs/results/RESULTS.md)). They reproduce the final course notebook's
-printed numbers to every digit.
+The two committed course checkpoints, re-evaluated with `make results`
+([docs/results/RESULTS.md](docs/results/RESULTS.md)), reproduce the final course notebook's
+printed numbers to every digit. The spread and augmentation rows come from six new seeded runs
+(`make experiment`, [docs/results/SEEDS.md](docs/results/SEEDS.md)).
 
 | | |
 |---|---|
@@ -39,9 +40,9 @@ printed numbers to every digit.
 | Threshold fitted on validation | 0.604: test sensitivity 0.995, specificity 0.727, 9 fewer false alarms for 1 more miss |
 | Contrast check | the pixel SD of the image alone, no model, gives AUC 0.826; normal films in the flattest quarter are flagged 2.7× as often as the sharpest (46% vs 17%) |
 | Grad-CAM over the test set (561 non-empty maps) | heat avoids the border (0.20 vs 0.36 for a flat map) and concentrates in the central third over the heart and mediastinum (0.49 vs 0.33); false alarms are the most central (0.54) |
-| Run-to-run spread (course runs) | three unseeded runs of the same notebook: test accuracy 0.881 / 0.886 / 0.901, false alarms 73 / 69 / 58. The slides reported the best one |
-| Augmentation ablation | the slides' run gave McNemar p = 1.00 ("no effect"), the final run p = 0.014 ("helps"). Neither settles it: the test compares two checkpoints, and the run-to-run spread is as large as the effect. `make experiment` compares the recipes across seeds |
-| Validation vs test | validation accuracy 0.96–0.98 in every run, test 0.88–0.90: validation comes from the training distribution, test does not |
+| Run-to-run spread | six seeded runs (2 recipes × 3 seeds, [SEEDS.md](docs/results/SEEDS.md)): test accuracy 0.851–0.902, false alarms 61–92, sensitivity ≥ 0.995 in all. The three unseeded course runs (0.881 / 0.886 / 0.901) sit inside that range; the slides reported the best one |
+| Augmentation (flip + ±10° rotation) | **no measurable effect** across seeds: accuracy 0.871 ± 0.018 with vs 0.879 ± 0.026 without (Welch p = 0.69). The course's single-pair McNemar tests gave p = 1.00 in one run and p = 0.014 in the other; the second was a lucky pair |
+| Validation vs test | saved checkpoints score 0.977–0.989 on validation but 0.851–0.902 on test, and the validation score does not rank the seeded runs' test accuracy (Spearman −0.33) |
 | Compute | 6.96 M parameters, 27.8 MB FP32; per 224 px image 105 ms on a Colab CPU, 15 ms on a Colab GPU, 62 ms on a 4-core ARM CPU (11 ms at 64 px) |
 
 <p align="center">
@@ -97,7 +98,7 @@ make app          # http://localhost:8501
 
 Training wants a GPU; on a laptop CPU it takes hours.
 
-The seeds × recipes experiment in one click on a free Colab GPU (about an hour, resumable):
+The seeds × recipes experiment in one click on a free Colab GPU (about 80 minutes for six runs on a T4, resumable):
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/chenyj15/pneumonia-xray-screening/blob/main/notebooks/colab_experiment.ipynb)
 
 ```bash
@@ -153,7 +154,7 @@ docs/                  design notes, findings, archived course results
 - [x] Demo app that reduces uploads to the training resolution
 - [x] Re-evaluate the course checkpoints (`make results`); contrast check; Grad-CAM over the full test set
 - [x] Seeds × recipes experiment (`make experiment`), resumable
-- [ ] Run it: at least three seeds per recipe on a GPU, and commit `docs/results/SEEDS.md`
+- [x] Run it: 3 seeds per recipe on a Colab T4 ([SEEDS.md](docs/results/SEEDS.md)): no augmentation effect
 - [ ] Contrast-normalised inputs: does specificity improve?
 - [ ] Lung-field mask to measure Grad-CAM heat on lungs vs mediastinum
 - [ ] Train at 64 px and on the 224 px MedMNIST+ images; accuracy against latency
